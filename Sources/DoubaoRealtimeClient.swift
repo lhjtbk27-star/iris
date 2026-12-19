@@ -26,6 +26,10 @@ final class DoubaoRealtimeClient: RealtimeProvider {
     private var connected = false
     private var closedByUs = false
     private var connectTimeout: Timer?
+    private var lastInstructions = ""
+    private var retried = false
+    private var frameCount = 0
+    private var lastImage: Data?
 
     init(apiKey: String) {
         self.apiKey = apiKey
@@ -33,6 +37,7 @@ final class DoubaoRealtimeClient: RealtimeProvider {
 
     func connect(mode: CallMode, instructions: String) {
         self.mode = mode
+        lastInstructions = instructions
         closedByUs = false
         let urlString = mode == .video
             ? "wss://openspeech.bytedance.com/api/v3/seedrealtime"
@@ -51,10 +56,17 @@ final class DoubaoRealtimeClient: RealtimeProvider {
         sendSessionCreate(instructions: instructions)
 
         connectTimeout?.invalidate()
-        connectTimeout = Timer.scheduledTimer(withTimeInterval: 12, repeats: false) { [weak self] _ in
+        connectTimeout = Timer.scheduledTimer(withTimeInterval: 25, repeats: false) { [weak self] _ in
             guard let self, !self.connected else { return }
-            self.onEvent?(.failed("连接豆包超时，请检查网络和 API Key 是否开通实时语音服务"))
-            self.disconnect()
+            if !self.retried {
+                self.retried = true
+                self.onEvent?(.debug("连接超时，自动重试一次…"))
+                self.task?.cancel(with: .goingAway, reason: nil)
+                self.connect(mode: self.mode, instructions: self.lastInstructions)
+            } else {
+                self.onEvent?(.failed("连接豆包超时（已自动重试一次），请检查网络后重试"))
+                self.disconnect()
+            }
         }
     }
 
@@ -101,10 +113,17 @@ final class DoubaoRealtimeClient: RealtimeProvider {
     }
 
     func sendImageJPEG(_ data: Data) {
-        guard connected, mode == .video else { return }
+        guard mode == .video else { return }
+        lastImage = data
+        guard connected else { return }
+        frameCount += 1
         send(["type": "input_image_buffer.append",
               "event_id": UUID().uuidString,
+              "frame_id": "frame_\(frameCount)",
               "image": data.base64EncodedString()])
+        if frameCount == 1 || frameCount % 10 == 0 {
+            onEvent?(.debug("已发送视频帧 \(frameCount) 张（每张约 \(data.count / 1024)KB）"))
+        }
     }
 
     // MARK: - 收发
@@ -147,6 +166,8 @@ final class DoubaoRealtimeClient: RealtimeProvider {
         switch type {
         case "session.created":
             connected = true
+            onEvent?(.debug("会话已建立（\(mode == .video ? "视频" : "语音")通道）"))
+            if mode == .video, let img = lastImage { sendImageJPEG(img) }
             connectTimeout?.invalidate()
             onEvent?(.connected)
             onEvent?(.listening)
@@ -174,7 +195,11 @@ final class DoubaoRealtimeClient: RealtimeProvider {
             }
         case "error":
             let message = extractErrorMessage(obj)
-            onEvent?(.failed("豆包返回错误：\(message)"))
+            if connected {
+                onEvent?(.debug("服务端事件错误：\(message)"))
+            } else {
+                onEvent?(.failed("豆包返回错误：\(message)"))
+            }
         default:
             break
         }

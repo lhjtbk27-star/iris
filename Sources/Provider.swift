@@ -14,6 +14,7 @@ enum ProviderEvent {
     case interrupted                  // 被用户打断，清空播放队列
     case failed(String)               // 诚实失败，带原因
     case ended
+    case debug(String)                // 诊断信息（帧计数/服务端事件），界面小字显示
 }
 
 protocol RealtimeProvider: AnyObject {

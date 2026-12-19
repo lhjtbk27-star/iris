@@ -28,6 +28,7 @@ final class CallViewModel: ObservableObject {
     @Published var assistantCaption = ""
     @Published var elapsed = 0
     @Published var isDemo = false
+    @Published var debugText = ""
 
     let camera = CameraManager()
     private var provider: RealtimeProvider?
@@ -128,6 +129,8 @@ final class CallViewModel: ObservableObject {
         case .failed(let message):
             state = .failed(message)
             timer?.invalidate()
+        case .debug(let text):
+            debugText = text
         case .ended:
             if state != .ended { state = .ended }
         }
@@ -266,6 +269,11 @@ struct CallView: View {
 
     private var captions: some View {
         VStack(spacing: 8) {
+            if !vm.debugText.isEmpty {
+                Text(vm.debugText)
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.55))
+            }
             if !vm.userCaption.isEmpty {
                 Text(vm.userCaption)
                     .font(.callout)
