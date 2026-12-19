@@ -64,7 +64,7 @@ final class DoubaoRealtimeClient: RealtimeProvider {
             "instructions": instructions,
             "audio": [
                 "input": ["format": ["type": "pcm", "rate": 16000]],
-                "output": ["format": ["type": "pcm", "rate": 24000]],
+                "output": ["format": ["type": "pcm_s16le", "rate": 24000]],
             ],
         ]
         if mode == .video {
