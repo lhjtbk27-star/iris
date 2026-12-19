@@ -26,6 +26,8 @@ final class AudioEngine {
         try session.setCategory(.playAndRecord, mode: .voiceChat,
                                 options: [.defaultToSpeaker, .allowBluetoothHFP])
         try session.setActive(true)
+        // voiceChat 默认走听筒音量，强制外放扬声器
+        try? session.overrideOutputAudioPort(.speaker)
 
         let input = engine.inputNode
         let inputFormat = input.outputFormat(forBus: 0)
@@ -93,6 +95,11 @@ final class AudioEngine {
             if let base = raw.baseAddress {
                 memcpy(channel, base, Int(frames) * 2)
             }
+        }
+        // 下行音量偏小，整体增益 1.8 倍并限幅
+        for i in 0..<Int(frames) {
+            let v = Int32(channel[i]) * 18 / 10
+            channel[i] = Int16(max(-32768, min(32767, v)))
         }
         player.scheduleBuffer(buffer, completionHandler: nil)
         if !player.isPlaying { player.play() }

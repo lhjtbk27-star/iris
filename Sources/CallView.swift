@@ -99,7 +99,9 @@ final class CallViewModel: ObservableObject {
             self.elapsed = Int(Date().timeIntervalSince(startedAt))
         }
 
-        provider.connect(mode: mode, instructions: settings.persona)
+        provider.connect(mode: mode, instructions: settings.persona + (mode == .video
+            ? "\n当前是视频通话，你能持续看到用户摄像头传来的画面。用户问画面里有什么时，直接根据你看到的画面回答，不要说看不到、不要让用户开摄像头。"
+            : "\n当前是语音通话。"))
     }
 
     private func handle(_ event: ProviderEvent) {
