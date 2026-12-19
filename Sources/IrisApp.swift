@@ -10,13 +10,13 @@ struct IrisApp: App {
             ZStack(alignment: .bottom) {
                 TabView(selection: $app.selectedTab) {
                     Tab("对话", systemImage: "waveform.circle", value: 0) {
-                        HomeView()
+                        HomeView(posture: app.postureEngine, bindings: app.bindings, history: app.history)
                     }
                     Tab("姿势", systemImage: "gyroscope", value: 1) {
-                        PostureView()
+                        PostureView(posture: app.postureEngine, bindings: app.bindings)
                     }
                     Tab("设置", systemImage: "gearshape", value: 2) {
-                        SettingsView()
+                        SettingsView(settings: app.settings, history: app.history)
                     }
                 }
                 .tabBarMinimizeBehavior(.never)
@@ -39,7 +39,7 @@ struct IrisApp: App {
                     .environmentObject(app)
             }
             .sheet(isPresented: $app.showTextChat) {
-                TextChatView()
+                TextChatView(settings: app.settings, history: app.history)
                     .environmentObject(app)
             }
             .onAppear {

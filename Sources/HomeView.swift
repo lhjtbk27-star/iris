@@ -2,6 +2,9 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject var app: AppState
+    @ObservedObject var posture: PostureEngine
+    @ObservedObject var bindings: BindingStore
+    @ObservedObject var history: HistoryStore
 
     var body: some View {
         NavigationStack {
@@ -11,7 +14,7 @@ struct HomeView: View {
                     VStack(spacing: 16) {
                         postureCard
                         entriesCard
-                        if let last = app.history.messages.last {
+                        if let last = history.messages.last {
                             continueCard(last)
                         } else {
                             guideCard
@@ -25,13 +28,13 @@ struct HomeView: View {
             .navigationTitle("Iris")
             .hardEdgeNavBar()
         }
-        .onAppear { app.postureEngine.start() }
+        .onAppear { posture.start() }
     }
 
     private var postureCard: some View {
-        let posture = app.postureEngine.current
+        let posture = posture.current
         let action = posture == .unknown ? PostureAction.voiceCall
-                                         : app.bindings.action(for: posture)
+                                         : bindings.action(for: posture)
         return VStack(alignment: .leading, spacing: 10) {
             Label("当前姿势", systemImage: "gyroscope")
                 .font(.subheadline.weight(.semibold))

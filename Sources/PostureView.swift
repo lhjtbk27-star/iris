@@ -1,7 +1,8 @@
 import SwiftUI
 
 struct PostureView: View {
-    @EnvironmentObject var app: AppState
+    @ObservedObject var posture: PostureEngine
+    @ObservedObject var bindings: BindingStore
     @State private var editingPosture: Posture?
 
     var body: some View {
@@ -22,19 +23,18 @@ struct PostureView: View {
             .navigationTitle("姿势")
             .hardEdgeNavBar()
             .sheet(item: $editingPosture) { posture in
-                ActionPickerView(posture: posture)
-                    .environmentObject(app)
+                ActionPickerView(posture: posture, bindings: bindings)
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
             }
         }
-        .onAppear { app.postureEngine.start() }
+        .onAppear { posture.start() }
     }
 
     /// 姿势测试：实时高亮当前识别结果
     private var testCard: some View {
-        let current = app.postureEngine.current
-        let g = app.postureEngine.gravity
+        let current = posture.current
+        let g = posture.gravity
         return VStack(alignment: .leading, spacing: 10) {
             Label("姿势测试", systemImage: "gyroscope")
                 .font(.subheadline.weight(.semibold))
@@ -87,9 +87,9 @@ struct PostureView: View {
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Text(app.bindings.action(for: posture).title)
+                        Text(bindings.action(for: posture).title)
                             .font(.callout)
-                            .foregroundStyle(app.bindings.action(for: posture) == .unassigned
+                            .foregroundStyle(bindings.action(for: posture) == .unassigned
                                              ? .secondary : .primary)
                         Image(systemName: "chevron.right")
                             .font(.caption.weight(.semibold))
@@ -98,7 +98,7 @@ struct PostureView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                     .contentShape(Rectangle())
-                    .background(app.postureEngine.current == posture
+                    .background(posture.current == posture
                                 ? Color.accentColor.opacity(0.08) : .clear)
                 }
                 .buttonStyle(.plain)
@@ -109,7 +109,7 @@ struct PostureView: View {
     }
 
     private var hapticsCard: some View {
-        Toggle(isOn: $app.bindings.hapticsEnabled) {
+        Toggle(isOn: $bindings.hapticsEnabled) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("震动反馈").font(.body.weight(.medium))
                 Text("语音震一下、视频震两下，不看屏幕也知道触发了哪个")
@@ -123,9 +123,9 @@ struct PostureView: View {
 
 /// 每个姿势绑什么动作，完全由用户自己选（大纲定版，不写死）。
 struct ActionPickerView: View {
-    @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
     let posture: Posture
+    @ObservedObject var bindings: BindingStore
     @State private var parameter: String = ""
 
     var body: some View {
@@ -134,7 +134,7 @@ struct ActionPickerView: View {
                 Section {
                     ForEach(PostureAction.allCases.filter { $0 != .unassigned }) { action in
                         Button {
-                            app.bindings.bindings[posture] = action
+                            bindings.bindings[posture] = action
                             if !action.needsParameter {
                                 dismiss()
                             }
@@ -150,7 +150,7 @@ struct ActionPickerView: View {
                                         .foregroundStyle(.orange)
                                 }
                                 Spacer()
-                                if app.bindings.action(for: posture) == action {
+                                if bindings.action(for: posture) == action {
                                     Image(systemName: "checkmark")
                                         .foregroundStyle(Color.accentColor)
                                 }
@@ -163,14 +163,14 @@ struct ActionPickerView: View {
                     Text("只有平放→语音、立直→视频是推荐默认，其余姿势完全由你自己安排。")
                 }
 
-                if app.bindings.action(for: posture).needsParameter {
+                if bindings.action(for: posture).needsParameter {
                     Section("参数") {
-                        TextField(app.bindings.action(for: posture).parameterPrompt,
+                        TextField(bindings.action(for: posture).parameterPrompt,
                                   text: $parameter)
                             .autocorrectionDisabled()
                             .textInputAutocapitalization(.never)
                         Button("保存参数") {
-                            app.bindings.parameters[posture] = parameter
+                            bindings.parameters[posture] = parameter
                             dismiss()
                         }
                     }
@@ -178,7 +178,7 @@ struct ActionPickerView: View {
 
                 Section {
                     Button("恢复为未设置", role: .destructive) {
-                        app.bindings.bindings[posture] = .unassigned
+                        bindings.bindings[posture] = .unassigned
                         dismiss()
                     }
                 }
@@ -191,7 +191,7 @@ struct ActionPickerView: View {
                 }
             }
             .onAppear {
-                parameter = app.bindings.parameters[posture] ?? ""
+                parameter = bindings.parameters[posture] ?? ""
             }
         }
     }

@@ -4,6 +4,8 @@ import UIKit
 
 struct SettingsView: View {
     @EnvironmentObject var app: AppState
+    @ObservedObject var settings: SettingsStore
+    @ObservedObject var history: HistoryStore
     @State private var realtimeKeyInput = ""
     @State private var textKeyInput = ""
     @State private var micStatus = "未知"
@@ -62,7 +64,7 @@ struct SettingsView: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text("文字模型接入点 ID").font(.callout.weight(.medium))
-                TextField("火山方舟推理接入点 ID（ep-…）", text: $app.settings.textModelID)
+                TextField("火山方舟推理接入点 ID（ep-…）", text: $settings.textModelID)
                     .textFieldStyle(.roundedBorder)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
@@ -102,14 +104,14 @@ struct SettingsView: View {
             Label("角色人设", systemImage: "person.text.rectangle")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
-            TextEditor(text: $app.settings.persona)
+            TextEditor(text: $settings.persona)
                 .frame(minHeight: 84)
                 .padding(8)
                 .background(Color.primary.opacity(0.05),
                             in: RoundedRectangle(cornerRadius: 12))
             VStack(alignment: .leading, spacing: 6) {
                 Text("音色名（核心接入中）").font(.callout.weight(.medium))
-                TextField("留空用豆包默认音色", text: $app.settings.voiceName)
+                TextField("留空用豆包默认音色", text: $settings.voiceName)
                     .textFieldStyle(.roundedBorder)
                     .autocorrectionDisabled()
                 Text("音色字段先留着，联调确认服务端音色名后再真正发送，避免填错导致通话失败。")
@@ -123,7 +125,7 @@ struct SettingsView: View {
 
     private var preferencesCard: some View {
         VStack(spacing: 14) {
-            Toggle(isOn: $app.settings.historyShared) {
+            Toggle(isOn: $settings.historyShared) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("对话历史互通").font(.body.weight(.medium))
                     Text("语音字幕和文字消息进同一条时间线")
@@ -131,7 +133,7 @@ struct SettingsView: View {
                 }
             }
             Divider()
-            Toggle(isOn: $app.settings.captionsDefaultOn) {
+            Toggle(isOn: $settings.captionsDefaultOn) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("通话字幕默认开").font(.body.weight(.medium))
                     Text("通话页里随时可以再开关")
@@ -207,11 +209,11 @@ struct SettingsView: View {
                 .foregroundStyle(.secondary)
             Text("Iris 0.1.0 · 第一条竖链")
                 .font(.callout.weight(.medium))
-            Text("姿势即意图：平放说话，立直看东西。累计通话 \(app.settings.totalCallSeconds / 60) 分钟。")
+            Text("姿势即意图：平放说话，立直看东西。累计通话 \(settings.totalCallSeconds / 60) 分钟。")
                 .font(.caption).foregroundStyle(.secondary)
-            if !app.history.messages.isEmpty {
+            if !history.messages.isEmpty {
                 Button("清空对话历史", role: .destructive) {
-                    app.history.clear()
+                    history.clear()
                     app.showToast("对话历史已清空")
                 }
                 .font(.callout)

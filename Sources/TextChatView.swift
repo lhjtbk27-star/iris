@@ -4,6 +4,8 @@ import SwiftUI
 /// 没填文字 Key / 接入点 ID 时如实提示，不假装回复。
 struct TextChatView: View {
     @EnvironmentObject var app: AppState
+    @ObservedObject var settings: SettingsStore
+    @ObservedObject var history: HistoryStore
     @Environment(\.dismiss) private var dismiss
     @State private var input = ""
     @State private var sending = false
@@ -50,7 +52,7 @@ struct TextChatView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 12) {
-                    if app.history.messages.isEmpty {
+                    if history.messages.isEmpty {
                         VStack(spacing: 8) {
                             Image(systemName: "text.bubble")
                                 .font(.largeTitle)
@@ -63,7 +65,7 @@ struct TextChatView: View {
                         .padding(.top, 60)
                         .padding(.horizontal, 32)
                     }
-                    ForEach(app.history.messages) { message in
+                    ForEach(history.messages) { message in
                         bubble(message).id(message.id)
                     }
                     if sending {
@@ -76,8 +78,8 @@ struct TextChatView: View {
                 }
                 .padding(16)
             }
-            .onChange(of: app.history.messages.count) { _, _ in
-                if let last = app.history.messages.last {
+            .onChange(of: history.messages.count) { _, _ in
+                if let last = history.messages.last {
                     withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
                 }
             }
@@ -131,21 +133,21 @@ struct TextChatView: View {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         let key = KeychainStore.read(.textAPIKey)
-        let modelID = app.settings.textModelID.trimmingCharacters(in: .whitespaces)
+        let modelID = settings.textModelID.trimmingCharacters(in: .whitespaces)
         guard !key.isEmpty, !modelID.isEmpty else {
             errorText = "文字对话核心接入中：先去设置填文字模型 Key 和火山方舟接入点 ID。"
             return
         }
         errorText = nil
         input = ""
-        app.history.append(role: "user", text: text, source: "text")
+        history.append(role: "user", text: text, source: "text")
         sending = true
 
-        let history = app.history.messages.suffix(20).map {
+        let recent = history.messages.suffix(20).map {
             ["role": $0.role, "content": $0.text]
         }
-        var messages: [[String: String]] = [["role": "system", "content": app.settings.persona]]
-        messages.append(contentsOf: history)
+        var messages: [[String: String]] = [["role": "system", "content": settings.persona]]
+        messages.append(contentsOf: recent)
 
         guard let url = URL(string: "https://ark.cn-beijing.volces.com/api/v3/chat/completions")
         else { sending = false; return }
@@ -175,7 +177,7 @@ struct TextChatView: View {
                 if let choices = obj["choices"] as? [[String: Any]],
                    let message = choices.first?["message"] as? [String: Any],
                    let content = message["content"] as? String {
-                    app.history.append(role: "assistant", text: content, source: "text")
+                    history.append(role: "assistant", text: content, source: "text")
                 } else if let err = obj["error"] as? [String: Any] {
                     errorText = "文字模型错误：\(err["message"] as? String ?? "未知")"
                 } else {
