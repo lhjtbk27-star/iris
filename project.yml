@@ -10,6 +10,13 @@ targets:
     sources:
       - Sources
       - Resources
+    preBuildScripts:
+      - name: Typecheck diagnostics
+        script: |
+          xcrun swiftc -typecheck -sdk "$SDKROOT" -target arm64-apple-ios26.0 "$SRCROOT"/Sources/*.swift > /tmp/typecheck.log 2>&1 || true
+          grep -E "error:" /tmp/typecheck.log | head -40 | while IFS= read -r line; do echo "::error::$line"; done
+          echo "typecheck errors: $(grep -c 'error:' /tmp/typecheck.log || true)"
+          exit 0
     info:
       path: Info.plist
       properties:
