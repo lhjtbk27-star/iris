@@ -14,7 +14,9 @@ struct PostureView: View {
                         slotsCard
                         hapticsCard
                     }
-                    .padding(16)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .padding(.bottom, 110)
                 }
             }
             .navigationTitle("姿势")
@@ -22,6 +24,8 @@ struct PostureView: View {
             .sheet(item: $editingPosture) { posture in
                 ActionPickerView(posture: posture)
                     .environmentObject(app)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
             }
         }
         .onAppear { app.postureEngine.start() }

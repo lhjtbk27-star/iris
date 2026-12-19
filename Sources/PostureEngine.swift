@@ -32,6 +32,7 @@ final class PostureEngine: ObservableObject {
 
     private let motion = CMMotionManager()
     private var running = false
+    private var lastGravityPublish = Date.distantPast
 
     func start() {
         guard !running, motion.isDeviceMotionAvailable else { return }
@@ -39,9 +40,14 @@ final class PostureEngine: ObservableObject {
         motion.deviceMotionUpdateInterval = 1.0 / 30.0
         motion.startDeviceMotionUpdates(to: .main) { [weak self] data, _ in
             guard let self, let g = data?.gravity else { return }
-            self.gravity = (g.x, g.y, g.z)
             let p = PostureClassifier.classify(gravityX: g.x, y: g.y, z: g.z)
             if p != self.current { self.current = p }
+            // 重力读数节流到约 10Hz 再发布，避免 30fps 全界面重绘
+            let now = Date()
+            if now.timeIntervalSince(self.lastGravityPublish) > 0.1 {
+                self.lastGravityPublish = now
+                self.gravity = (g.x, g.y, g.z)
+            }
         }
     }
 

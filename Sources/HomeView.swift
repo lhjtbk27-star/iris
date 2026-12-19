@@ -17,7 +17,9 @@ struct HomeView: View {
                             guideCard
                         }
                     }
-                    .padding(16)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .padding(.bottom, 110)
                 }
             }
             .navigationTitle("Iris")

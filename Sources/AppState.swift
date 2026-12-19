@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import SwiftUI
 import AVFoundation
 import UIKit
@@ -16,8 +17,18 @@ final class AppState: ObservableObject {
     @Published var postureEngine = PostureEngine()
 
     private var toastTimer: Timer?
+    private var cancellables: Set<AnyCancellable> = []
 
     init() {
+        // 嵌套 ObservableObject 的变化默认不会通知父级，
+        // 界面只观察 AppState 时姿势读数/绑定会“冻住”不刷新。
+        // 把四个子 store 的 objectWillChange 转发出来。
+        for publisher in [bindings.objectWillChange, settings.objectWillChange,
+                          history.objectWillChange, postureEngine.objectWillChange] {
+            publisher
+                .sink { [weak self] _ in self?.objectWillChange.send() }
+                .store(in: &cancellables)
+        }
         NotificationCenter.default.addObserver(
             self, selector: #selector(handleIntentNotification),
             name: StartConversationIntent.notificationName, object: nil)

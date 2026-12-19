@@ -22,7 +22,9 @@ struct SettingsView: View {
                         permissionCard
                         aboutCard
                     }
-                    .padding(16)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .padding(.bottom, 110)
                 }
             }
             .navigationTitle("设置")
