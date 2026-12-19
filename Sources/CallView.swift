@@ -46,6 +46,19 @@ final class CallViewModel: ObservableObject {
     }
 
     func start() {
+        // 演示模式也要先请求麦克风：否则系统从未询问过，
+        // 系统设置里连麦克风开关都不会出现。
+        if AVAudioApplication.shared.recordPermission == .undetermined {
+            state = .connecting
+            AVAudioApplication.requestRecordPermission { [weak self] _ in
+                DispatchQueue.main.async { self?.begin() }
+            }
+            return
+        }
+        begin()
+    }
+
+    private func begin() {
         state = .connecting
         userCaption = ""
         assistantCaption = ""

@@ -179,7 +179,23 @@ struct SettingsView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
             permissionRow(title: "麦克风", status: micStatus)
+            if micStatus == "未询问" {
+                Button("请求麦克风权限") {
+                    AVAudioApplication.requestRecordPermission { _ in
+                        DispatchQueue.main.async { refreshPermissions() }
+                    }
+                }
+                .font(.callout.weight(.semibold))
+            }
             permissionRow(title: "摄像头", status: cameraStatus)
+            if cameraStatus == "未询问" {
+                Button("请求摄像头权限") {
+                    AVCaptureDevice.requestAccess(for: .video) { _ in
+                        DispatchQueue.main.async { refreshPermissions() }
+                    }
+                }
+                .font(.callout.weight(.semibold))
+            }
             Button("去系统设置") {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
                     UIApplication.shared.open(url)
