@@ -32,21 +32,21 @@ struct HomeView: View {
     }
 
     private var postureCard: some View {
-        let posture = posture.current
-        let action = posture == .unknown ? PostureAction.voiceCall
-                                         : bindings.action(for: posture)
+        let current = posture.current
+        let action = current == .unknown ? PostureAction.voiceCall
+                                         : bindings.action(for: current)
         return VStack(alignment: .leading, spacing: 10) {
             Label("当前姿势", systemImage: "gyroscope")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(posture.title)
+                Text(current.title)
                     .font(.largeTitle.weight(.bold))
-                Text(posture.hint)
+                Text(current.hint)
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
-            Text(posture == .unknown
+            Text(current == .unknown
                  ? "临界姿势：此刻按动作按钮默认进语音通话"
                  : "此刻按动作按钮 → \(action.title)")
                 .font(.callout.weight(.medium))

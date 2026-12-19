@@ -98,7 +98,7 @@ struct PostureView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                     .contentShape(Rectangle())
-                    .background(posture.current == posture
+                    .background(self.posture.current == posture
                                 ? Color.accentColor.opacity(0.08) : .clear)
                 }
                 .buttonStyle(.plain)
