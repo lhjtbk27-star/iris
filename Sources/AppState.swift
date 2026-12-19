@@ -10,10 +10,10 @@ final class AppState: ObservableObject {
     @Published var showTextChat = false
     @Published var toast: String?
 
-    let bindings = BindingStore()
-    let settings = SettingsStore()
-    let history = HistoryStore()
-    let postureEngine = PostureEngine()
+    @Published var bindings = BindingStore()
+    @Published var settings = SettingsStore()
+    @Published var history = HistoryStore()
+    @Published var postureEngine = PostureEngine()
 
     private var toastTimer: Timer?
 
